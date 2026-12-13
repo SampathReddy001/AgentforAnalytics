@@ -1,6 +1,17 @@
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from a2ui_service.surfaces import create_demo_surface
+
+from a2ui_service.surfaces import (
+    create_demo_surface,
+    update_demo_surface
+)
+
+from a2ui_service.actions import (
+    A2UIActionRequest,
+    handle_action
+)
+
 
 app = FastAPI(
     title="Agent for Analytics",
@@ -8,7 +19,7 @@ app = FastAPI(
     version="0.1.0"
 )
 
-# Allow communication with the React frontend
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -20,9 +31,7 @@ app.add_middleware(
 
 @app.get("/")
 def root():
-    return {
-        "message": "Welcome to Agent for Analytics"
-    }
+    return {"message": "Welcome to Agent for Analytics"}
 
 
 @app.get("/health")
@@ -32,6 +41,17 @@ def health_check():
         "service": "analytics-backend"
     }
 
+
 @app.get("/api/a2ui/demo")
 def a2ui_demo():
     return create_demo_surface()
+
+
+@app.get("/api/a2ui/demo/update")
+def a2ui_demo_update():
+    return update_demo_surface()
+
+
+@app.post("/api/a2ui/actions")
+def a2ui_actions(request: A2UIActionRequest):
+    return handle_action(request)

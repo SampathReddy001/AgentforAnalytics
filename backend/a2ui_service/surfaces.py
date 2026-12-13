@@ -31,7 +31,8 @@ def create_demo_surface():
                             "revenue_label",
                             "revenue_value",
                             "orders_label",
-                            "orders_value"
+                            "orders_value",
+                            "refresh_button"
                         ]
                     },
                     {
@@ -58,6 +59,23 @@ def create_demo_surface():
                         "id": "orders_value",
                         "component": "Text",
                         "text": {"@path": "/orders"}
+                    },
+                    {
+                        "id": "refresh_button",
+                        "component": "Button",
+                        "child": "refresh_button_label",
+                        "variant": "primary",
+                        "action": {
+                            "event": {
+                                "name": "refresh_data",
+                                "context": {}
+                            }
+                        }
+                    },
+                    {
+                        "id": "refresh_button_label",
+                        "component": "Text",
+                        "text": "Refresh Data"
                     }
                 ]
             }
@@ -70,6 +88,22 @@ def create_demo_surface():
                 "value": {
                     "revenue": "$125,000",
                     "orders": "1,250"
+                }
+            }
+        }
+    ]
+
+
+def update_demo_surface():
+    return [
+        {
+            "version": "1.0",
+            "updateDataModel": {
+                "surfaceId": "analytics-demo",
+                "path": "/",
+                "value": {
+                    "revenue": "$148,500",
+                    "orders": "1,485"
                 }
             }
         }
