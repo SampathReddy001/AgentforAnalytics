@@ -1,0 +1,153 @@
+
+queries:
+
+  - id: total_orders
+    question: How many orders have been placed?
+    tables: [orders]
+    description: Count distinct orders across all statuses.
+    sql: |
+      SELECT COUNT(DISTINCT order_id) AS total_orders
+      FROM orders
+
+  - id: total_payments
+    question: What is the total payment value?
+    tables: [order_payments]
+    description: Total recorded payments in BRL.
+    sql: |
+      SELECT ROUND(SUM(payment_value), 2) AS total_payments
+      FROM order_payments
+
+  - id: monthly_sales
+    question: Show monthly product sales.
+    tables: [orders, order_items]
+    description: Monthly delivered product sales excluding freight.
+    sql: |
+      SELECT
+          DATE_TRUNC(
+              'month',
+              CAST(o.order_purchase_timestamp AS TIMESTAMP)
+          ) AS month,
+          ROUND(SUM(i.price), 2) AS product_sales
+      FROM orders o
+      JOIN order_items i
+          ON o.order_id = i.order_id
+      WHERE o.order_status = 'delivered'
+      GROUP BY 1
+      ORDER BY 1
+
+  - id: top_categories
+    question: Which product categories have the highest sales?
+    tables: [orders, order_items, products, category_translation]
+    description: Top ten categories by delivered item sales.
+    sql: |
+      SELECT
+          COALESCE(
+              t.product_category_name_english,
+              p.product_category_name,
+              'Unknown'
+          ) AS category,
+          ROUND(SUM(i.price), 2) AS product_sales
+      FROM order_items i
+      JOIN orders o
+          ON i.order_id = o.order_id
+      JOIN products p
+          ON i.product_id = p.product_id
+      LEFT JOIN category_translation t
+          ON p.product_category_name = t.product_category_name
+      WHERE o.order_status = 'delivered'
+      GROUP BY 1
+      ORDER BY product_sales DESC
+      LIMIT 10
+
+  - id: orders_by_state
+    question: Which customer states have the most orders?
+    tables: [orders, customers]
+    description: Count distinct orders by customer state.
+    sql: |
+      SELECT
+          c.customer_state,
+          COUNT(DISTINCT o.order_id) AS total_orders
+      FROM orders o
+      JOIN customers c
+          ON o.customer_id = c.customer_id
+      GROUP BY c.customer_state
+      ORDER BY total_orders DESC
+
+  - id: top_sellers
+    question: Who are the top ten sellers by sales?
+    tables: [orders, order_items, sellers]
+    description: Delivered product sales by seller.
+    sql: |
+      SELECT
+          s.seller_id,
+          s.seller_state,
+          ROUND(SUM(i.price), 2) AS product_sales
+      FROM order_items i
+      JOIN sellers s
+          ON i.seller_id = s.seller_id
+      JOIN orders o
+          ON i.order_id = o.order_id
+      WHERE o.order_status = 'delivered'
+      GROUP BY s.seller_id, s.seller_state
+      ORDER BY product_sales DESC
+      LIMIT 10
+
+  - id: payment_methods
+    question: What are the most popular payment methods?
+    tables: [order_payments]
+    description: Payment records and value grouped by method.
+    sql: |
+      SELECT
+          payment_type,
+          COUNT(*) AS payment_count,
+          ROUND(SUM(payment_value), 2) AS total_value
+      FROM order_payments
+      GROUP BY payment_type
+      ORDER BY payment_count DESC
+
+  - id: average_delivery_time
+    question: How long does order delivery take on average?
+    tables: [orders]
+    description: Average days between purchase and actual delivery.
+    sql: |
+      SELECT
+          ROUND(
+              AVG(
+                  DATE_DIFF(
+                      'day',
+                      CAST(order_purchase_timestamp AS TIMESTAMP),
+                      CAST(order_delivered_customer_date AS TIMESTAMP)
+                  )
+              ),
+              2
+          ) AS average_delivery_days
+      FROM orders
+      WHERE order_status = 'delivered'
+        AND order_delivered_customer_date IS NOT NULL
+
+  - id: order_status_distribution
+    question: What is the distribution of order statuses?
+    tables: [orders]
+    description: Count distinct orders by status.
+    sql: |
+      SELECT
+          order_status,
+          COUNT(DISTINCT order_id) AS total_orders
+      FROM orders
+      GROUP BY order_status
+      ORDER BY total_orders DESC
+
+  - id: repeat_customers
+    question: How many customers have placed multiple orders?
+    tables: [orders, customers]
+    description: Count individuals with more than one distinct order.
+    sql: |
+      SELECT COUNT(*) AS repeat_customers
+      FROM (
+          SELECT c.customer_unique_id
+          FROM customers c
+          JOIN orders o
+              ON c.customer_id = o.customer_id
+          GROUP BY c.customer_unique_id
+          HAVING COUNT(DISTINCT o.order_id) > 1
+      ) AS repeat_buyers

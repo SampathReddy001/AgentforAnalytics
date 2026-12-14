@@ -1,0 +1,217 @@
+
+name: Olist E-Commerce Analytics
+version: "1.0"
+dialect: duckdb
+currency: BRL
+
+description: >
+  Brazilian e-commerce dataset containing customers,
+  orders, products, payments, sellers and reviews.
+
+tables:
+
+  customers:
+    description: Customer information and location.
+    primary_key: [customer_id]
+    grain: One record per customer_id
+    columns:
+      customer_id: Order-associated customer identifier
+      customer_unique_id: Unique individual customer identifier
+      customer_city: Customer city
+      customer_state: Customer state
+
+  orders:
+    description: Order information and lifecycle.
+    primary_key: [order_id]
+    grain: One record per order
+    columns:
+      order_id: Unique order identifier
+      customer_id: Customer reference
+      order_status: Current recorded order status
+      order_purchase_timestamp: Order purchase date and time
+      order_delivered_customer_date: Actual delivery date
+      order_estimated_delivery_date: Estimated delivery date
+
+  order_items:
+    description: Individual items purchased in orders.
+    primary_key: [order_id, order_item_id]
+    grain: One record per order item
+    columns:
+      order_id: Order reference
+      order_item_id: Item sequence within an order
+      product_id: Product reference
+      seller_id: Seller reference
+      price: Product item price in BRL
+      freight_value: Shipping charge in BRL
+
+  order_payments:
+    description: Payment transactions associated with orders.
+    primary_key: [order_id, payment_sequential]
+    grain: One record per payment sequence
+    columns:
+      order_id: Order reference
+      payment_type: Payment method
+      payment_value: Payment amount in BRL
+      payment_installments: Number of installments
+
+  order_reviews:
+    description: Customer reviews and satisfaction scores.
+    grain: One record per review entry
+    columns:
+      review_id: Review identifier
+      order_id: Order reference
+      review_score: Customer rating from 1 to 5
+
+  products:
+    description: Product information and categories.
+    primary_key: [product_id]
+    grain: One record per product
+    columns:
+      product_id: Product identifier
+      product_category_name: Product category in Portuguese
+
+  sellers:
+    description: Seller information and location.
+    primary_key: [seller_id]
+    grain: One record per seller
+    columns:
+      seller_id: Seller identifier
+      seller_city: Seller city
+      seller_state: Seller state
+
+  geolocation:
+    description: Geographic coordinates for ZIP-code prefixes.
+    grain: Geographic observation per source record
+    columns:
+      geolocation_zip_code_prefix: ZIP-code prefix
+      geolocation_lat: Latitude
+      geolocation_lng: Longitude
+
+  category_translation:
+    description: Portuguese to English category translation.
+    primary_key: [product_category_name]
+    columns:
+      product_category_name: Portuguese category
+      product_category_name_english: English category
+
+
+relationships:
+
+  - from_table: orders
+    from_column: customer_id
+    to_table: customers
+    to_column: customer_id
+    cardinality: many_to_one
+
+  - from_table: order_items
+    from_column: order_id
+    to_table: orders
+    to_column: order_id
+    cardinality: many_to_one
+
+  - from_table: order_payments
+    from_column: order_id
+    to_table: orders
+    to_column: order_id
+    cardinality: many_to_one
+
+  - from_table: order_reviews
+    from_column: order_id
+    to_table: orders
+    to_column: order_id
+    cardinality: many_to_one
+
+  - from_table: order_items
+    from_column: product_id
+    to_table: products
+    to_column: product_id
+    cardinality: many_to_one
+
+  - from_table: order_items
+    from_column: seller_id
+    to_table: sellers
+    to_column: seller_id
+    cardinality: many_to_one
+
+  - from_table: products
+    from_column: product_category_name
+    to_table: category_translation
+    to_column: product_category_name
+    cardinality: many_to_one
+
+
+metrics:
+
+  total_orders:
+    description: Total distinct orders across all statuses.
+    table: orders
+    expression: COUNT(DISTINCT order_id)
+    synonyms: [orders, purchases, order count]
+
+  total_customers:
+    description: Total distinct individual customers.
+    table: customers
+    expression: COUNT(DISTINCT customer_unique_id)
+    synonyms: [customers, buyers, unique customers]
+
+  total_payment_value:
+    description: Total recorded customer payments.
+    table: order_payments
+    expression: SUM(payment_value)
+    currency: BRL
+    synonyms: [payments, payment amount]
+
+  product_sales:
+    description: Item sales value excluding shipping.
+    table: order_items
+    expression: SUM(price)
+    currency: BRL
+    synonyms: [product revenue, merchandise sales]
+
+  total_freight:
+    description: Total recorded shipping charges.
+    table: order_items
+    expression: SUM(freight_value)
+    currency: BRL
+    synonyms: [shipping cost, freight]
+
+  average_review_score:
+    description: Average recorded review score.
+    table: order_reviews
+    expression: AVG(review_score)
+    synonyms: [rating, customer satisfaction]
+
+
+business_rules:
+
+  - All monetary values are in Brazilian reais (BRL).
+
+  - Use customer_unique_id when counting individual customers.
+
+  - Use COUNT(DISTINCT order_id) when counting orders
+    after joining to item, payment or review tables.
+
+  - Use order_purchase_timestamp for purchase-date analysis.
+
+  - Use product_category_name_english for English category labels.
+
+  - Product sales exclude freight charges.
+
+  - Total payment value is not necessarily recognized revenue.
+
+  - Ask for clarification when the meaning of revenue is ambiguous.
+
+  - Delivered-order metrics must filter order_status to delivered.
+
+  - Do not directly join order_items and order_payments
+    and then sum monetary values.
+
+  - Aggregate item and payment records separately at
+    order level before combining them.
+
+  - Do not join geolocation directly using ZIP-code
+    prefixes without handling duplicate prefixes.
+
+  - Do not assume historical data represents current transactions.
+
+  - Use read-only analytical SQL.

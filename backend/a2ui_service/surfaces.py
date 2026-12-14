@@ -1,12 +1,17 @@
 
+from data_service.analytics_service import get_sales_metrics
+
+
+SURFACE_ID = "analytics-demo"
+
+
 def create_demo_surface():
-    surface_id = "analytics-demo"
 
     return [
         {
             "version": "1.0",
             "createSurface": {
-                "surfaceId": surface_id,
+                "surfaceId": SURFACE_ID,
                 "catalogId": (
                     "https://a2ui.org/specification/"
                     "v1_0/catalogs/basic/catalog.json"
@@ -16,7 +21,7 @@ def create_demo_surface():
         {
             "version": "1.0",
             "updateComponents": {
-                "surfaceId": surface_id,
+                "surfaceId": SURFACE_ID,
                 "components": [
                     {
                         "id": "root",
@@ -32,18 +37,24 @@ def create_demo_surface():
                             "revenue_value",
                             "orders_label",
                             "orders_value",
+                            "customers_label",
+                            "customers_value",
+                            "products_label",
+                            "products_value",
+                            "updated_label",
+                            "updated_value",
                             "refresh_button"
                         ]
                     },
                     {
                         "id": "heading",
                         "component": "Text",
-                        "text": "Sales Performance"
+                        "text": "Olist E-Commerce Analytics"
                     },
                     {
                         "id": "revenue_label",
                         "component": "Text",
-                        "text": "Total Revenue"
+                        "text": "Total Payment Value"
                     },
                     {
                         "id": "revenue_value",
@@ -59,6 +70,36 @@ def create_demo_surface():
                         "id": "orders_value",
                         "component": "Text",
                         "text": {"@path": "/orders"}
+                    },
+                    {
+                        "id": "customers_label",
+                        "component": "Text",
+                        "text": "Unique Customers"
+                    },
+                    {
+                        "id": "customers_value",
+                        "component": "Text",
+                        "text": {"@path": "/customers"}
+                    },
+                    {
+                        "id": "products_label",
+                        "component": "Text",
+                        "text": "Total Products"
+                    },
+                    {
+                        "id": "products_value",
+                        "component": "Text",
+                        "text": {"@path": "/products"}
+                    },
+                    {
+                        "id": "updated_label",
+                        "component": "Text",
+                        "text": "Last Queried (UTC)"
+                    },
+                    {
+                        "id": "updated_value",
+                        "component": "Text",
+                        "text": {"@path": "/last_updated"}
                     },
                     {
                         "id": "refresh_button",
@@ -83,28 +124,23 @@ def create_demo_surface():
         {
             "version": "1.0",
             "updateDataModel": {
-                "surfaceId": surface_id,
+                "surfaceId": SURFACE_ID,
                 "path": "/",
-                "value": {
-                    "revenue": "$125,000",
-                    "orders": "1,250"
-                }
+                "value": get_sales_metrics()
             }
         }
     ]
 
 
 def update_demo_surface():
+
     return [
         {
             "version": "1.0",
             "updateDataModel": {
-                "surfaceId": "analytics-demo",
+                "surfaceId": SURFACE_ID,
                 "path": "/",
-                "value": {
-                    "revenue": "$148,500",
-                    "orders": "1,485"
-                }
+                "value": get_sales_metrics()
             }
         }
     ]
