@@ -27,6 +27,25 @@ from semantic_service.verified_query_service import (
 )
 
 
+import httpx
+
+from fastapi import HTTPException
+from pydantic import ValidationError
+
+from llm_service.ollama_client import (
+    check_ollama_connection
+)
+
+from llm_service.sql_generator import (
+    generate_sql
+)
+
+from llm_service.models import (
+    SQLGenerationRequest
+)
+
+
+
 app = FastAPI(
     title="Agent for Analytics",
     description="AI-powered conversational analytics using A2UI",
@@ -97,3 +116,38 @@ def verified_queries():
 @app.get("/api/data/queries/validate")
 def verified_query_validation():
     return validate_queries()
+
+
+@app.get("/api/llm/health")
+def llm_health():
+
+    return check_ollama_connection()
+
+
+@app.post("/api/llm/generate-sql")
+def llm_generate_sql(request: SQLGenerationRequest):
+
+    try:
+
+        return generate_sql(request.question)
+
+    except httpx.TimeoutException as error:
+
+        raise HTTPException(
+            status_code=504,
+            detail="Ollama request timed out."
+        ) from error
+
+    except httpx.HTTPError as error:
+
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to communicate with Ollama."
+        ) from error
+
+    except (ValidationError, ValueError, KeyError) as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail="The LLM returned an invalid response."
+        ) from error
