@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     Field,
     model_validator
 )
@@ -18,6 +19,8 @@ class SQLGenerationRequest(BaseModel):
 
 class SQLGenerationResponse(BaseModel):
 
+    model_config = ConfigDict(extra="forbid")
+
     status: Literal[
         "success",
         "clarification_required",
@@ -26,17 +29,19 @@ class SQLGenerationResponse(BaseModel):
 
     question: str
 
-    sql: str | None = None
+    sql: str | None = Field(
+        ...,
+        description=(
+            "Complete DuckDB SELECT query when status "
+            "is success. Otherwise null."
+        )
+    )
 
     explanation: str
 
-    tables_used: list[str] = Field(
-        default_factory=list
-    )
+    tables_used: list[str]
 
-    assumptions: list[str] = Field(
-        default_factory=list
-    )
+    assumptions: list[str]
 
     visualization: Literal[
         "number",
@@ -45,9 +50,15 @@ class SQLGenerationResponse(BaseModel):
         "line",
         "pie",
         "none"
-    ] = "none"
+    ]
 
-    clarification: str | None = None
+    clarification: str | None = Field(
+        ...,
+        description=(
+            "Clarification question when status is "
+            "clarification_required. Otherwise null."
+        )
+    )
 
     @model_validator(mode="after")
     def validate_response(self):
@@ -72,5 +83,12 @@ class SQLGenerationResponse(BaseModel):
                 raise ValueError(
                     "Clarification question is required"
                 )
+
+        elif self.clarification is not None:
+
+            raise ValueError(
+                "Clarification must be null unless "
+                "clarification is required"
+            )
 
         return self

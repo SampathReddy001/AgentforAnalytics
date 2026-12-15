@@ -13,7 +13,16 @@ def generate_sql(question: str):
 
     start_time = time.perf_counter()
 
+    print("Building database context...", flush=True)
+
     database_context = build_context_text()
+
+    print(
+        "Context size:",
+        len(database_context),
+        "characters",
+        flush=True
+    )
 
     user_prompt = f"""
 DATABASE CONTEXT:
@@ -42,12 +51,21 @@ Return only the required structured JSON response.
         }
     ]
 
+    print("Sending request to Ollama...", flush=True)
+    print("Using model:", OLLAMA_MODEL, flush=True)
+
     raw_response = chat(
         messages=messages,
         response_format=(
             SQLGenerationResponse.model_json_schema()
         )
     )
+
+    print("Response received from Ollama.", flush=True)
+
+    print("\n--- RAW LLM RESPONSE ---", flush=True)
+    print(raw_response, flush=True)
+    print("------------------------\n", flush=True)
 
     result = SQLGenerationResponse.model_validate_json(
         raw_response
