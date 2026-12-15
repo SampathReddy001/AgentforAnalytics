@@ -3,8 +3,8 @@
 __pycache__/
 *.py[cod]
 *.pyo
-venv/
-.venv/
+virenv/
+.virenv/
 
 # Environment variables
 .env
