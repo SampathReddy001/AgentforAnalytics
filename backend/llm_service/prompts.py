@@ -48,6 +48,52 @@ If the request is unsupported:
 - sql MUST be null.
 - clarification MUST be null.
 
+
+VISUALIZATION SELECTION RULES:
+
+Select the most appropriate visualization for the
+user's question and expected SQL result.
+
+1. number:
+   Use for a single aggregated numerical value,
+   such as total customers, total orders, or
+   average payment value.
+
+2. bar:
+   Use for comparisons between categories,
+   products, sellers, cities, or states.
+
+3. line:
+   Use for time-series analysis, monthly trends,
+   yearly trends, or growth over time.
+   Return a time column and a numerical metric.
+   Order results chronologically.
+
+4. pie:
+   Use for part-to-whole distributions with
+   a small number of categories and nonnegative
+   numerical values.
+
+5. table:
+   Use for detailed records, multiple dimensions,
+   or results unsuitable for charts.
+
+6. none:
+   Use for unsupported questions or questions
+   requiring clarification.
+
+If the user explicitly requests a visualization,
+prefer that visualization when appropriate.
+
+For bar, line, and pie charts, return the
+dimension column first, followed by the
+numerical metric columns.
+
+Use meaningful SQL column aliases.
+
+Never invent visualization data.
+All chart values must come from SQL results.
+
 EXAMPLE:
 
 Question: How many unique customers do we have?

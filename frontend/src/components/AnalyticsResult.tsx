@@ -1,7 +1,15 @@
 
+import { useState } from "react";
+
 import type {
   AnalyticsResponse,
 } from "../types/analytics";
+
+import {
+  resolveVisualization,
+} from "../utils/visualizationResolver";
+
+import AnalyticsChart from "./AnalyticsChart";
 
 interface Props {
   result: AnalyticsResponse;
@@ -28,9 +36,15 @@ export default function AnalyticsResult({
   result,
 }: Props) {
 
+  const [showTable, setShowTable] =
+    useState(false);
+
+  const config = resolveVisualization(result);
+
   if (result.status !== "success") {
 
     return (
+
       <div className="analytics-notice">
 
         <p>
@@ -41,6 +55,7 @@ export default function AnalyticsResult({
         </p>
 
       </div>
+
     );
   }
 
@@ -48,7 +63,14 @@ export default function AnalyticsResult({
     result.rows.length === 1 &&
     result.columns.length === 1;
 
+  const hasChart = [
+    "bar",
+    "line",
+    "pie",
+  ].includes(config.type);
+
   return (
+
     <div className="analytics-result">
 
       {result.explanation && (
@@ -68,71 +90,141 @@ export default function AnalyticsResult({
           </span>
 
           <strong>
+
             {formatValue(
               result.rows[0][result.columns[0]]
             )}
+
           </strong>
 
         </div>
 
       ) : (
 
-        <div className="analytics-table-wrapper">
+        <>
 
-          <table className="analytics-table">
+          {hasChart && (
 
-            <thead>
-              <tr>
-                {result.columns.map((column) => (
-                  <th key={column}>
-                    {column.replace(/_/g, " ")}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+            <>
 
-            <tbody>
+              <AnalyticsChart config={config} />
 
-              {result.rows.map((row, index) => (
+              <button
+                className="visualization-toggle"
+                onClick={() =>
+                  setShowTable((previous) => !previous)
+                }
+              >
 
-                <tr key={index}>
+                {showTable
+                  ? "Hide data table"
+                  : "View data table"}
 
-                  {result.columns.map((column) => (
+              </button>
 
-                    <td key={column}>
-                      {formatValue(row[column])}
-                    </td>
+            </>
+
+          )}
+
+          {(!hasChart || showTable) && (
+
+            <div className="analytics-table-wrapper">
+
+              <table className="analytics-table">
+
+                <thead>
+
+                  <tr>
+
+                    {result.columns.map((column) => (
+
+                      <th key={column}>
+                        {column.replace(/_/g, " ")}
+                      </th>
+
+                    ))}
+
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  {result.rows.map((row, index) => (
+
+                    <tr key={index}>
+
+                      {result.columns.map((column) => (
+
+                        <td key={column}>
+
+                          {formatValue(row[column])}
+
+                        </td>
+
+                      ))}
+
+                    </tr>
 
                   ))}
 
-                </tr>
+                </tbody>
 
-              ))}
+              </table>
 
-            </tbody>
+            </div>
 
-          </table>
+          )}
 
-        </div>
+        </>
 
       )}
 
       {result.truncated && (
+
         <p className="analytics-warning">
-          Results have been limited to
+
+          Results limited to
           {" "}{result.row_count} rows.
+
         </p>
+
       )}
 
       {result.assumptions.length > 0 && (
 
         <details>
+
           <summary>Assumptions</summary>
 
           <ul>
+
             {result.assumptions.map((item, index) => (
+
               <li key={index}>{item}</li>
+
             ))}
+
+          </ul>
+
+        </details>
+
+      )}
+
+      {result.warnings.length > 0 && (
+
+        <details>
+
+          <summary>Query warnings</summary>
+
+          <ul>
+
+            {result.warnings.map((warning, index) => (
+
+              <li key={index}>{warning}</li>
+
+            ))}
+
           </ul>
 
         </details>
@@ -155,28 +247,37 @@ export default function AnalyticsResult({
 
       <div className="analytics-metadata">
 
+        <span>Model: {result.model}</span>
+
         <span>
-          Model: {result.model}
+          Recommended: {result.visualization}
         </span>
 
         <span>
-          Rows: {result.row_count}
+          Rendered: {
+            singleValue ? "number" : config.type
+          }
+        </span>
+
+        <span>Rows: {result.row_count}</span>
+
+        <span>
+          Total time:
+          {" "}{result.total_time_seconds.toFixed(2)}s
         </span>
 
         <span>
-          Total time:{" "}
-          {result.total_time_seconds.toFixed(2)}s
-        </span>
-
-        <span>
-          SQL execution:{" "}
-          {(
-            result.execution_time_seconds * 1000
-          ).toFixed(1)}ms
+          SQL execution:
+          {" "}{
+            (
+              result.execution_time_seconds * 1000
+            ).toFixed(1)
+          }ms
         </span>
 
       </div>
 
     </div>
+
   );
 }

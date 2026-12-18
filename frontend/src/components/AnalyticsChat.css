@@ -225,3 +225,43 @@
     transform: rotate(360deg);
   }
 }
+.analytics-chart {
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  margin: 16px 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.analytics-chart h3 {
+  margin: 0 0 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #334155;
+  text-transform: capitalize;
+}
+
+.visualization-toggle {
+  padding: 8px 14px;
+  margin: 8px 0;
+  background: #ffffff;
+  color: #2563eb;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.visualization-toggle:hover {
+  background: #eff6ff;
+}
+
+.recharts-wrapper {
+  font-size: 12px;
+}
+
+.recharts-legend-wrapper {
+  font-size: 12px;
+}
