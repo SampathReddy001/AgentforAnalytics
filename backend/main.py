@@ -26,6 +26,8 @@ from semantic_service.verified_query_service import (
     validate_queries
 )
 
+from api.analytics_routes import router as analytics_router
+
 
 import httpx
 
@@ -52,6 +54,7 @@ app = FastAPI(
     version="0.1.0"
 )
 
+app.include_router(analytics_router)
 
 app.add_middleware(
     CORSMiddleware,

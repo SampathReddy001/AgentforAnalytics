@@ -1,20 +1,45 @@
 
 import A2UIRenderer from "./a2ui/A2UIRenderer";
+
+import AnalyticsChat from "./components/AnalyticsChat";
+
 import "./App.css";
 
-function App() {
+export default function App() {
+
   return (
-    <div className="app">
-      <header className="app-header">
+
+    <div className="application">
+
+      <header className="application-header">
+
         <h1>Agent for Analytics</h1>
-        <p>AI-powered conversational analytics using A2UI</p>
+
+        <p>
+          AI-powered conversational analytics
+        </p>
+
       </header>
 
-      <main className="app-content">
-        <A2UIRenderer />
+      <main className="application-layout">
+
+        <aside className="dashboard-panel">
+
+          <h2>Data Overview</h2>
+
+          <A2UIRenderer />
+
+        </aside>
+
+        <section className="conversation-panel">
+
+          <AnalyticsChat />
+
+        </section>
+
       </main>
+
     </div>
+
   );
 }
-
-export default App;
